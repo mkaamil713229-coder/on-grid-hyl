@@ -1,0 +1,73 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Stores user account information and roles",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "calculationCount": { "type": "number" },
+        "createdAt": { "type": "number" },
+        "lastActive": { "type": "number" }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt"]
+    },
+    "HistoryEntry": {
+      "title": "History Entry",
+      "description": "Stores user calculation history",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "timestamp": { "type": "number" },
+        "inputs": { "type": "object" },
+        "results": { "type": "object" },
+        "formattedDate": { "type": "string" }
+      },
+      "required": ["uid", "timestamp", "inputs", "results"]
+    },
+    "Inverter": {
+      "title": "Inverter",
+      "description": "Solar inverter specifications",
+      "type": "object",
+      "properties": {
+        "brand": { "type": "string" },
+        "model": { "type": "string" },
+        "capacityKw": { "type": "number" }
+      }
+    },
+    "Branding": {
+      "title": "Branding",
+      "description": "Application branding settings",
+      "type": "object",
+      "properties": {
+        "logoUrl": { "type": "string" },
+        "siteName": { "type": "string" },
+        "primaryColor": { "type": "string" },
+        "secondaryColor": { "type": "string" },
+        "welcomeText": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profile documents"
+    },
+    "/settings/{inverterId}": {
+      "schema": "Inverter",
+      "description": "Inverter catalog"
+    },
+    "/admin_panel/branding": {
+      "schema": "Branding",
+      "description": "Global branding settings"
+    },
+    "/history/{historyId}": {
+      "schema": "HistoryEntry",
+      "description": "User calculation history"
+    }
+  }
+}

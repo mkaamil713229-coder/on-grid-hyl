@@ -1,0 +1,87 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() &&
+        (request.auth.token.email == "myaasir713229@gmail.com" ||
+         request.auth.token.email == "ahmed@gmail.com" ||
+         request.auth.uid == "vP00M4IKSbTWfCm5qVZDFABoL8v2" ||
+         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'));
+    }
+    
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt']) &&
+             data.uid is string &&
+             data.email is string &&
+             data.displayName is string &&
+             data.role in ['user', 'admin'] &&
+             data.createdAt is number;
+    }
+
+    function isValidBranding(data) {
+      return data.keys().hasAll(['siteName', 'primaryColor', 'secondaryColor', 'welcomeText']) &&
+             data.siteName is string &&
+             data.primaryColor is string &&
+             data.secondaryColor is string &&
+             data.welcomeText is string;
+    }
+
+    function isValidHistory(data) {
+      return data.keys().hasAll(['uid', 'timestamp', 'inputs', 'results']) &&
+             data.uid == request.auth.uid &&
+             data.timestamp is number &&
+             data.inputs is map &&
+             data.results is map;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow get: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.role == 'user';
+      allow update: if isAuthenticated() && (
+        (isOwner(userId) && request.resource.data.role == resource.data.role && isValidUser(request.resource.data)) ||
+        isAdmin()
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /admin_panel/branding {
+      allow read: if true;
+      allow write: if isAdmin() && isValidBranding(request.resource.data);
+    }
+
+    match /settings/{inverterId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /history/{historyId} {
+      allow read: if isAuthenticated() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidHistory(request.resource.data);
+      allow update: if false; // History is immutable
+      allow delete: if isAuthenticated() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+    
+    match /test/connection {
+      allow read: if true;
+    }
+  }
+}
